@@ -52,3 +52,16 @@ em{font-style:normal;color:var(--gold)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.w,.js .in>p{transition:none}}
 .low::before{content:"";position:absolute;inset:40% 0 0;z-index:-1;background:linear-gradient(transparent,#0b0502eb 70%)}
 @media(min-width:761px){.low p{max-width:26em}}
+
+/* Poster gallery */
+#work{height:420vh;height:420svh}
+.gal{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:16px 32px}
+.gal h2{font-size:clamp(34px,4.4vw,68px)}.gal p{margin-top:6px}
+button.btn{border:0;font:inherit;font-weight:700;cursor:pointer;flex:none}
+#works{width:min(1180px,100%);max-width:none;height:100%;max-height:none;margin:0 auto;padding:16px;border:0;background:var(--bg);color:var(--ink);overscroll-behavior:contain}
+#works[open]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px 20px;align-items:start;align-content:start}
+#works::backdrop{background:#0b0502}
+#works .btn{position:sticky;top:0;grid-column:1/-1;justify-self:end;z-index:1}
+#works figure{margin:0}#works img{display:block;width:100%;height:auto;border-radius:10px}#works figcaption{padding:10px 2px;color:var(--dim)}
+@media(max-width:760px){.gal{flex-direction:column;align-items:flex-start;justify-content:flex-end}}
+.gal::before{inset:64% 0 0}
