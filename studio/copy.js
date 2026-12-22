@@ -17,7 +17,7 @@
     { need: o => o, layout: 'arch', make: (l, b, o) => ({ title: o.name, headline: o.price ? L(l, `*${o.name}*\nදැන් මේ මිලට`, `*${o.name}*\nat this price`) : L(l, `ඔබටත්\n*${o.name}*`, `Meet\n*${o.name}*`), sub: o.detail, price: o.price, old: o.old }) },
     { need: (o, b) => b.phone, layout: 'poster', make: l => ({ title: 'How to order', headline: L(l, 'Order කරන්නේ\n*මෙහෙමයි*', 'Ordering is\n*this easy*'), sub: L(l, 'WhatsApp message එකක් එවන්න. ඉතුරු ටික අපි බලාගන්නම්.', 'Send us a WhatsApp message. We take it from there.') }) },
     { need: o => o, layout: 'photo', make: (l, b, o) => ({ title: o.name + ' question', headline: L(l, 'තවම බැලුවේ\n*නැද්ද?*', 'Have you seen\n*this yet?*'), sub: o.name, price: o.price, old: o.old }) },
-    { need: (o, b) => b.offers.length > 1, layout: 'bold', make: (l, b, o, o2) => ({ title: 'Pick one', headline: L(l, 'ඔබේ තේරීම\n*මොකක්ද?*', 'Which one\n*is yours?*'), sub: `${o.name}  /  ${o2.name}` }) },
+    { need: (o, b) => b.offers.filter(x => x.name.trim()).length > 1, layout: 'bold', make: (l, b, o, o2) => ({ title: 'Pick one', headline: L(l, 'ඔබේ තේරීම\n*මොකක්ද?*', 'Which one\n*is yours?*'), sub: `${o.name}  /  ${o2.name}` }) },
     { need: o => o && o.detail, layout: 'split', make: (l, b, o) => ({ title: 'About ' + o.name, headline: L(l, `*${o.name}*\nගැන දැනගන්න`, `More about\n*${o.name}*`), sub: o.detail, price: o.price, old: o.old }) },
     { need: (o, b) => b.location, layout: 'split', make: (l, b) => ({ title: 'Find us', headline: L(l, 'අපිව *හොයාගන්න*', 'Come and *find us*'), sub: b.location }) },
     { need: o => o, layout: 'bold', make: (l, b, o) => ({ title: 'Weekend: ' + o.name, headline: L(l, 'සති අන්තයට\n*සූදානම්ද?*', 'Ready for the\n*weekend?*'), sub: o.name, price: o.price, old: o.old }) },
@@ -37,7 +37,7 @@
     const base = { format: 'post', footer: true, logo: true, cta: cta(lang) };
     const out = DAYS.filter(d => d[0] === month && d[1] >= from).slice(0, count)
       .map(d => ({ ...base, date: iso(d[1]), title: d[4], headline: L(lang, d[2], d[3]), sub: '', layout: 'poster' }));
-    const taken = new Set(out.map(p => p.date)), n = count - out.length, offers = brand.offers;
+    const taken = new Set(out.map(p => p.date)), n = count - out.length, offers = brand.offers.filter(o => o.name.trim());
     let k = 0, guard = 0; const used = {};
     for (let i = 0; i < n; i++) {
       let idea, o, o2;

@@ -17,7 +17,7 @@
 
   // ---------- storage: everything stays in this browser (IndexedDB) ----------
   let db, S, ui = { tab: 'posts', sel: null, draft: null, part: 'words', size: 210, q: '', month: null };
-  const open = () => new Promise((res, rej) => { const r = indexedDB.open('ceylon3d-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const open = () => new Promise((res, rej) => { const r = indexedDB.open('rawana-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const load = () => new Promise((res, rej) => { const r = db.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   let warned = false;
   function save() {
@@ -26,14 +26,8 @@
     try { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(S, 'state'); t.onerror = t.onabort = fail; t.oncomplete = () => { warned = false; }; } catch { fail(); }
   }
   function seed() {
-    const b = {
-      id: uid(), name: 'Ceylon 3D Vision', business: 'Creative agency', phone: '070 115 4531', location: 'Weragala, Warakapola', c1: '#f0a92b', c2: '#1f1119', font: 'gemunu', logo: window.C3D_LOGO, assets: [], tasks: {},
-      offers: [['AI Reels', 'Social media සඳහා AI වලින් හදන කෙටි වීඩියෝ'], ['Promo Videos', 'ආයතන සහ ව්‍යාපාර සඳහා promo වීඩියෝ'], ['Concept Videos', 'A/L සහ O/L පන්ති සඳහා concept වීඩියෝ'], ['Post-Production', 'Editing, color grading සහ sound design']].map(([name, detail]) => ({ id: uid(), name, detail, price: '', old: '', photo: null }))
-    };
-    const d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-    const next = last - d.getDate() < 12 ? new Date(d.getFullYear(), d.getMonth() + 1, 1) : d;
-    const posts = Copy.plan(b, next.getFullYear(), next.getMonth() + 1, 8, 'si', next.getDate()).map(p => ({ id: uid(), brand: b.id, ...p }));
-    return { v: 1, cur: b.id, brands: [b], posts };
+    const b = { id: uid(), name: 'Rawana', business: '', phone: '', location: '', c1: '#d5202f', c2: '#1f1119', font: 'gemunu', logo: null, assets: [], tasks: {}, offers: [] };
+    return { v: 1, cur: b.id, brands: [b], posts: [] };
   }
 
   const brand = () => S.brands.find(b => b.id === S.cur) || S.brands[0];
@@ -184,6 +178,7 @@
 
   function planModal() {
     if (!leave()) return; drop(); panel();
+    if (!brand().offers.some(o => o.name.trim())) { ui.tab = 'brand'; ui.sel = null; draw(); return toast('Add at least one product or service first. The planner writes posts from that list.'); }
     const now = thisMonth(), opts = [0, 1, 2, 3].map(i => { const d = new Date(+now.slice(0, 4), +now.slice(5) - 1 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
     const pre = opts.find(m => !posts().some(p => p.date.startsWith(m))) || opts[0];
     modal(`<form method="dialog" id="planform"><h2>Plan a month</h2><p class="note">Posts are written from your products and services, plus fixed-date occasions such as New Year and Christmas. Add Poya days, Vesak, Eid and Deepavali yourself, as their dates move.</p>
@@ -277,7 +272,7 @@
     addoffer() { brand().offers.push({ id: uid(), name: '', detail: '', price: '', old: '', photo: null }); save(); draw(); $$('[name=o-name]').pop().focus(); },
     deloffer(d) { const b = brand(), i = b.offers.findIndex(o => o.id === d.id), o = b.offers[i]; b.offers.splice(i, 1); save(); draw(); toast('Item removed', () => { b.offers.splice(i, 0, o); save(); draw(); }); },
     offerphoto(d) { addPhoto(a => { brand().offers.find(o => o.id === d.id).photo = a.id; save(); draw(); }); },
-    export() { saveBlob(new Blob([JSON.stringify(S)], { type: 'application/json' }), `ceylon3d-studio-${new Date().toISOString().slice(0, 10)}.json`); },
+    export() { saveBlob(new Blob([JSON.stringify(S)], { type: 'application/json' }), `rawana-studio-${new Date().toISOString().slice(0, 10)}.json`); },
     import() { const f = $('#backup'); f.value = ''; f.click(); },
     delbrand() {
       const b = brand(); if (S.brands.length < 2) return toast('This is your only brand. Add another before deleting it.');
@@ -329,7 +324,7 @@
 
   (async () => {
     try { db = await open(); S = await load(); } catch { db = null; }
-    const first = !S; S ||= seed(); draw(); if (first) save();
+    const first = !S; S ||= seed(); if (first) ui.tab = 'brand'; draw(); if (first) save();
     navigator.storage?.persist?.().catch(() => {});
   })();
 })();

@@ -154,7 +154,7 @@
     c.fillStyle = ink; c.fillText(B.name, px + iw + (iw ? 18 : 0), y + size / 2 + 2); c.restore();
   }
 
-  // Pointed arch taken from the shape in the Ceylon 3D Vision logo.
+  // Pointed arch photo frame.
   function archPath(c, x, y, w, bottom) {
     const m = x + w / 2, sh = y + w * .3;
     c.beginPath(); c.moveTo(x, bottom); c.lineTo(x, sh);
