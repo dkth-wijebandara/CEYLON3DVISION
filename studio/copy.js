@@ -15,7 +15,7 @@
   ];
   const IDEAS = [
     { need: o => o, layout: 'arch', make: (l, b, o) => ({ title: o.name, headline: o.price ? L(l, `*${o.name}*\nදැන් මේ මිලට`, `*${o.name}*\nat this price`) : L(l, `ඔබටත්\n*${o.name}*`, `Meet\n*${o.name}*`), sub: o.detail, price: o.price, old: o.old }) },
-    { need: (o, b) => b.phone, layout: 'poster', make: l => ({ title: 'How to order', headline: L(l, 'Order කරන්නේ\n*මෙහෙමයි*', 'Ordering is\n*this easy*'), sub: L(l, 'WhatsApp message එකක් එවන්න. ඉතුරු ටික අපි බලාගන්නම්.', 'Send us a WhatsApp message. We take it from there.') }) },
+    { need: (o, b) => b.whatsapp, layout: 'poster', make: l => ({ title: 'How to order', headline: L(l, 'Order කරන්නේ\n*මෙහෙමයි*', 'Ordering is\n*this easy*'), sub: L(l, 'WhatsApp message එකක් එවන්න. ඉතුරු ටික අපි බලාගන්නම්.', 'Send us a WhatsApp message. We take it from there.') }) },
     { need: o => o, layout: 'photo', make: (l, b, o) => ({ title: o.name + ' question', headline: L(l, 'තවම බැලුවේ\n*නැද්ද?*', 'Have you seen\n*this yet?*'), sub: o.name, price: o.price, old: o.old }) },
     { need: (o, b) => b.offers.filter(x => x.name.trim()).length > 1, layout: 'bold', make: (l, b, o, o2) => ({ title: 'Pick one', headline: L(l, 'ඔබේ තේරීම\n*මොකක්ද?*', 'Which one\n*is yours?*'), sub: `${o.name}  /  ${o2.name}` }) },
     { need: o => o && o.detail, layout: 'split', make: (l, b, o) => ({ title: 'About ' + o.name, headline: L(l, `*${o.name}*\nගැන දැනගන්න`, `More about\n*${o.name}*`), sub: o.detail, price: o.price, old: o.old }) },
@@ -28,7 +28,7 @@
   function caption(p, b) {
     const clean = s => (s || '').replace(/\*/g, '').replace(/\n/g, ' ').trim();
     return [clean(p.headline), clean(p.sub), p.price && Studio.money(p.price) + (p.old ? ` (${Studio.money(p.old)})` : ''),
-      [b.phone && 'WhatsApp / Call: ' + b.phone, b.location].filter(Boolean).join('\n')].filter(Boolean).join('\n\n');
+      [b.phone && 'Call: ' + b.phone, b.whatsapp && 'WhatsApp: ' + b.whatsapp, b.location].filter(Boolean).join('\n')].filter(Boolean).join('\n\n');
   }
 
   // Returns posts for the month: occasions on their own day, ideas spread over the free days.

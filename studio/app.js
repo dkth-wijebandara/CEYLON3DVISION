@@ -26,9 +26,18 @@
     try { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(S, 'state'); t.onerror = t.onabort = fail; t.oncomplete = () => { warned = false; }; } catch { fail(); }
   }
   function seed() {
-    const b = { id: uid(), name: 'Rawana', business: '', phone: '', location: '', c1: '#d5202f', c2: '#1f1119', font: 'gemunu', logo: null, assets: [], tasks: {}, offers: [] };
-    return { v: 1, cur: b.id, brands: [b], posts: [] };
+    const offers = [
+      ['Post Design + Facebook Boosting', 'දෙකම එකට!', '5,000/-'], ['Poster Design', 'ඔබේ Class එකට ගැළපෙන Poster designs'],
+      ['Time Table', 'පන්ති කාලසටහන ලස්සන Post එකකින්'], ['Reels', 'ඔබේ Class එකට Reels වීඩියෝ'], ['Notice Design', 'පන්ති දැනුම්දීම් සඳහා designs']
+    ].map(([name, detail, price = '']) => ({ id: uid(), name, detail, price, old: '', photo: null }));
+    const b = { id: uid(), name: 'Rawana Creations', business: 'Digital Art & Design Studio', phone: '070 538 2155', whatsapp: '076 420 6801', location: '', c1: '#f28c28', c2: '#1a0c05', font: 'gemunu', logo: window.RAWANA_LOGO, assets: [], tasks: {}, offers };
+    const d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const next = last - d.getDate() < 12 ? new Date(d.getFullYear(), d.getMonth() + 1, 1) : d;
+    const posts = Copy.plan(b, next.getFullYear(), next.getMonth() + 1, 8, 'si', next.getDate()).map(p => ({ id: uid(), brand: b.id, ...p }));
+    return { v: 1, cur: b.id, brands: [b], posts };
   }
+  // The first Rawana version started blank; replace it only if nothing was entered.
+  const blank = s => s.brands.length === 1 && !s.posts.length && s.brands[0].name === 'Rawana' && !['phone', 'location', 'business', 'logo'].some(k => s.brands[0][k]) && !s.brands[0].offers.length && !s.brands[0].assets.length;
 
   const brand = () => S.brands.find(b => b.id === S.cur) || S.brands[0];
   const posts = () => S.posts.filter(p => p.brand === brand().id).sort((a, b) => a.date.localeCompare(b.date));
@@ -110,7 +119,7 @@
       const b = brand();
       return `<form class="kit" id="kit"><section><h2>Brand kit</h2><p class="note">Every post uses these details. Change one here and all posts follow.</p>
         <div class="logo">${b.logo ? `<img src="${esc(b.logo)}" alt="Current logo">` : '<i>No logo</i>'}<div>${btn('logo', b.logo ? 'Change logo' : 'Add logo', '', 'type="button"')}${b.logo ? btn('nologo', 'Remove', 'red', 'type="button"') : ''}</div></div>
-        <div class="two">${field('Business name', 'name', b.name, 'required')}${field('What the business does', 'business', b.business)}${field('Phone / WhatsApp', 'phone', b.phone, 'inputmode="tel"')}${field('Location', 'location', b.location)}</div>
+        <div class="two">${field('Business name', 'name', b.name, 'required')}${field('What the business does', 'business', b.business)}${field('Phone', 'phone', b.phone, 'inputmode="tel"')}${field('WhatsApp', 'whatsapp', b.whatsapp, 'inputmode="tel"')}${field('Location', 'location', b.location)}</div>
         <div class="two"><label class="field"><span>Main colour</span><input type="color" name="c1" value="${esc(b.c1)}"></label><label class="field"><span>Second colour</span><input type="color" name="c2" value="${esc(b.c2)}"></label></div>
         <h3>Headline font</h3><div class="fonts">${fontPicks(b.font, 'brandfont')}</div></section>
         <section><h2>Products and services</h2><p class="note">The planner writes posts from this list. Leave the price empty if you do not want one shown.</p>
@@ -200,7 +209,7 @@
       <form id="newbrand"><h3>Add a brand</h3>${field('Business name', 'name', '', 'required')}${field('What the business does', 'business', '')}<div class="row"><button class="btn gold">Add brand</button>${btn('closemodal', 'Close', '', 'type="button"')}</div></form>`);
     $('#newbrand').onsubmit = e => {
       e.preventDefault(); const f = new FormData(e.target), [c1, c2] = PAIRS[S.brands.length % PAIRS.length];
-      const b = { id: uid(), name: f.get('name').trim(), business: f.get('business').trim(), phone: '', location: '', c1, c2, font: 'gemunu', logo: null, assets: [], tasks: {}, offers: [] };
+      const b = { id: uid(), name: f.get('name').trim(), business: f.get('business').trim(), phone: '', whatsapp: '', location: '', c1, c2, font: 'gemunu', logo: null, assets: [], tasks: {}, offers: [] };
       S.brands.push(b); S.cur = b.id; save(); closeModal(); ui.tab = 'brand'; ui.sel = null; ui.month = null; ui.q = ''; draw(); toast('Brand added. Fill in its details next.');
     };
   }
@@ -324,7 +333,7 @@
 
   (async () => {
     try { db = await open(); S = await load(); } catch { db = null; }
-    const first = !S; S ||= seed(); if (first) ui.tab = 'brand'; draw(); if (first) save();
+    const first = !S || blank(S); if (first) S = seed(); draw(); if (first) save();
     navigator.storage?.persist?.().catch(() => {});
   })();
 })();

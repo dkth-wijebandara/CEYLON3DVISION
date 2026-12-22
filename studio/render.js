@@ -99,7 +99,7 @@
     });
   }
 
-  const money = v => /^[\d,.\s]+$/.test(v) ? 'Rs. ' + v.trim() : v;
+  const money = v => /^[\d,.\s]+(\/-)?$/.test(v) ? 'Rs. ' + v.trim() : v;
 
   // Headline, supporting line and price as one block inside a box.
   function textBlock(c, P, box, o, t) {
@@ -133,7 +133,7 @@
 
   function footer(c, P, B, W, y, h, bg, ink, t) {
     if (!P.footer) return;
-    const e = ease(t, 1.7), bits = [P.cta, B.phone, B.location].filter(Boolean);
+    const e = ease(t, 1.7), bits = [P.cta, B.phone, B.whatsapp && 'WhatsApp ' + B.whatsapp, B.location].filter(Boolean);
     c.save(); c.translate(0, (1 - e) * h);
     if (bg) { c.fillStyle = bg; c.fillRect(0, y, W, h + 2); }
     c.fillStyle = ink; c.textBaseline = 'middle';
