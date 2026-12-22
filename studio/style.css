@@ -95,3 +95,4 @@ dialog::backdrop{background:#0a060ad9}dialog h2{margin-bottom:10px}dialog .row{m
 @media(max-width:480px){.kit .two{grid-template-columns:1fr}.fonts{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:860px){#panel:has(#edit) .stage canvas{max-height:36vh}}
+.vids video{display:block;width:100%;max-height:460px;background:#000}.gone{padding:32px 16px;color:var(--dim)}

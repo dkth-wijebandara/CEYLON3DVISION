@@ -25,6 +25,13 @@
     if (!db) return fail();
     try { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(S, 'state'); t.onerror = t.onabort = fail; t.oncomplete = () => { warned = false; }; } catch { fail(); }
   }
+  // Video files are kept apart from the main state, which is rewritten on every edit.
+  const blobs = (mode, fn) => new Promise((res, rej) => { if (!db) return rej(); const t = db.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error); });
+  const putVideo = (id, file) => blobs('readwrite', o => o.put(file, 'video:' + id));
+  const getVideo = id => blobs('readonly', o => o.get('video:' + id));
+  const urls = new Map();
+  const dropVideo = id => { if (urls.has(id)) URL.revokeObjectURL(urls.get(id)); urls.delete(id); return blobs('readwrite', o => o.delete('video:' + id)).catch(() => {}); };
+  async function videoUrl(id) { if (!urls.has(id)) { const f = await getVideo(id).catch(() => null); if (!f) return null; if (!urls.has(id)) urls.set(id, URL.createObjectURL(f)); } return urls.get(id); }
   function seed() {
     const offers = [
       ['Post Design + Facebook Boosting', 'දෙකම එකට!', '5,000/-'], ['Poster Design', 'ඔබේ Class එකට ගැළපෙන Poster designs'],
@@ -106,9 +113,10 @@
         <div class="cal"><div class="dow">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}</div>${ps.length ? '' : '<p class="note">Nothing planned for this month.</p>'}<div class="days">${cells}</div></div>`;
     },
     videos() {
-      const ps = posts().filter(p => p.motion);
-      if (!ps.length) return empty('No motion flyers yet', 'Any post can become a six-second video. Open Posts and choose “Make motion flyer” under one.', `<button class="btn gold" data-tab="posts">Go to posts</button>`);
-      return `<section><h2>Motion flyers <small>${ps.length}</small></h2><div class="grid vids">${ps.map(p => `<article class="card"><button class="pic play" data-act="motion" data-id="${p.id}">${canvasFor(p, 480)}</button><div class="meta"><b>${esc(p.title)}</b><span>${dayName(p.date)}</span><p>${esc(p.caption)}</p></div><div class="row">${btn('copy', 'Copy caption', '', `data-id="${p.id}"`)}${btn('unmotion', 'Remove', 'red', `data-id="${p.id}"`)}</div></article>`).join('')}</div></section>`;
+      const ps = posts().filter(p => p.motion), vs = brand().videos || [];
+      const mine = vs.length ? `<div class="grid vids">${vs.map(v => `<article class="card"><video data-video="${esc(v.id)}" controls playsinline preload="metadata" aria-label="${esc(v.title)}"></video><div class="meta"><label class="field"><span>Name</span><input data-vid="${esc(v.id)}" data-k="title" value="${esc(v.title)}"></label><label class="field"><span>Caption</span><textarea data-vid="${esc(v.id)}" data-k="caption" rows="5">${esc(v.caption)}</textarea></label></div><div class="row">${btn('copyvideo', 'Copy caption', '', `data-id="${esc(v.id)}"`)}${btn('getvideo', 'Download', '', `data-id="${esc(v.id)}"`)}${btn('delvideo', 'Remove', 'red', `data-id="${esc(v.id)}"`)}</div></article>`).join('')}</div>` : '<p class="note">Add the ads and reels you have already made, and keep each one with its caption.</p>';
+      return `<section><div class="bar"><h2>Your videos <small>${vs.length}</small></h2>${btn('addvideo', 'Add video', 'gold')}</div>${mine}</section>
+        <section><h2>Motion flyers <small>${ps.length}</small></h2>${ps.length ? `<div class="grid vids">${ps.map(p => `<article class="card"><button class="pic play" data-act="motion" data-id="${p.id}">${canvasFor(p, 480)}</button><div class="meta"><b>${esc(p.title)}</b><span>${dayName(p.date)}</span><p>${esc(p.caption)}</p></div><div class="row">${btn('copy', 'Copy caption', '', `data-id="${p.id}"`)}${btn('unmotion', 'Remove', 'red', `data-id="${p.id}"`)}</div></article>`).join('')}</div>` : '<p class="note">Any post can become a six-second video. Choose “Make motion flyer” under one in Posts.</p>'}</section>`;
     },
     assets() {
       const a = brand().assets;
@@ -125,7 +133,7 @@
         <section><h2>Products and services</h2><p class="note">The planner writes posts from this list. Leave the price empty if you do not want one shown.</p>
         ${b.offers.map(o => `<fieldset data-offer="${o.id}"><legend class="sr">${esc(o.name || 'New item')}</legend><button type="button" class="ph" data-act="offerphoto" data-id="${o.id}">${photoSrc(o.photo) ? `<img src="${photoSrc(o.photo)}" alt="Change photo">` : 'Add photo'}</button><div class="two">${field('Name', 'o-name', o.name)}${field('Short description', 'o-detail', o.detail)}${field('Price', 'o-price', o.price)}${field('Old price', 'o-old', o.old)}</div>${btn('deloffer', 'Remove', 'red', `type="button" data-id="${o.id}"`)}</fieldset>`).join('')}
         ${btn('addoffer', 'Add product or service', '', 'type="button"')}</section>
-        <section><h2>Backup</h2><p class="note">Your work is saved only in this browser. Download a backup to keep it safe or move it to another device.</p><div class="row">${btn('export', 'Download backup', '', 'type="button"')}${btn('import', 'Restore backup', '', 'type="button"')}${btn('delbrand', 'Delete this brand', 'red', 'type="button"')}</div></section></form>`;
+        <section><h2>Backup</h2><p class="note">Your work is saved only in this browser. Download a backup to keep it safe or move it to another device. Video files are not in the backup, so keep your originals.</p><div class="row">${btn('export', 'Download backup', '', 'type="button"')}${btn('import', 'Restore backup', '', 'type="button"')}${btn('delbrand', 'Delete this brand', 'red', 'type="button"')}</div></section></form>`;
     },
     growth() {
       const m = thisMonth(), done = brand().tasks[m] || [];
@@ -143,6 +151,7 @@
   }
   function draw() {
     top(); const v = $('#view'); v.innerHTML = VIEWS[ui.tab](); v.style.setProperty('--size', ui.size + 'px'); v.className = ui.tab; paintCanvases(v); panel();
+    $$('video[data-video]', v).forEach(async el => { const u = await videoUrl(el.dataset.video); if (u) el.src = u; else el.replaceWith(Object.assign(document.createElement('p'), { className: 'gone', textContent: 'The video file is not in this browser. Remove this entry and add the file again.' })); });
   }
 
   // ---------- post panel and "change parts" ----------
@@ -274,6 +283,10 @@
     del() { const p = post(ui.sel); S.posts = S.posts.filter(x => x !== p); ui.sel = null; save(); draw(); toast('Post deleted', () => { S.posts.push(p); save(); draw(); }); },
     month(d) { const [y, m] = ui.month.split('-').map(Number), n = new Date(y, m - 1 + +d.d, 1); ui.month = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; draw(); },
     addphoto() { addPhoto(draw); },
+    addvideo() { const f = $('#video'); f.value = ''; f.click(); },
+    copyvideo(d) { copyText(brand().videos.find(v => v.id === d.id).caption); },
+    async getvideo(d) { const v = brand().videos.find(x => x.id === d.id), f = await getVideo(v.id).catch(() => null); f ? saveBlob(f, v.file) : toast('The video file is not in this browser.'); },
+    delvideo(d) { const b = brand(), v = b.videos.find(x => x.id === d.id); if (!confirm(`Remove ${v.title} from the studio? Your original file is not touched.`)) return; b.videos = b.videos.filter(x => x !== v); dropVideo(v.id); save(); draw(); },
     delphoto(d) { const b = brand(), i = b.assets.findIndex(a => a.id === d.id), a = b.assets[i]; b.assets.splice(i, 1); save(); draw(); toast('Photo removed. Posts that used it show the pattern.', () => { b.assets.splice(i, 0, a); save(); draw(); }); },
     brandfont(d) { brand().font = d.v; save(); draw(); },
     logo() { pick(async f => { try { brand().logo = await shrink(f, 500, 'image/png'); save(); draw(); } catch { toast('That file could not be opened. Use a PNG or JPG logo.'); } }); },
@@ -286,6 +299,7 @@
     delbrand() {
       const b = brand(); if (S.brands.length < 2) return toast('This is your only brand. Add another before deleting it.');
       if (!confirm(`Delete ${b.name} with all its posts and photos? This cannot be undone.`)) return;
+      (b.videos || []).forEach(v => dropVideo(v.id));
       S.brands = S.brands.filter(x => x !== b); S.posts = S.posts.filter(p => p.brand !== b.id); S.cur = S.brands[0].id; ui.sel = null; ui.month = null; save(); draw();
     }
   };
@@ -301,6 +315,7 @@
     const t = e.target;
     if (t.id === 'q') { ui.q = t.value; const at = t.selectionStart; draw(); const q = $('#q'); if (q) { q.focus(); q.setSelectionRange(at, at); } }
     else if (t.id === 'size') { ui.size = +t.value; $('#view').style.setProperty('--size', ui.size + 'px'); }
+    else if (t.dataset.vid) { brand().videos.find(v => v.id === t.dataset.vid)[t.dataset.k] = t.value; save(); }
     else if (t.id === 'caption') { post(ui.sel).caption = t.value; save(); }
     else if (t.closest('#edit') && t.name) { ui.draft[t.name] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value; if (t.name === 'c1') ui.draft.c2 ||= brand().c2; if (t.name === 'c2') ui.draft.c1 ||= brand().c1; ui.touched = true; big(); }
     else if (t.closest('#kit') && t.name) {
@@ -320,10 +335,21 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').open && !$('#panel').hidden) ACT[ui.draft ? 'cancel' : 'close'](); });
   addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
   $('#file').onchange = e => { const f = e.target.files[0]; if (f && picked) picked(f); };
+  $('#video').onchange = async e => {
+    const files = [...e.target.files], b = brand(); let n = 0;
+    if (files.length) toast('Adding video');
+    for (const f of files) {
+      if (!f.type.startsWith('video/')) { toast(`${f.name} is not a video.`); continue; }
+      const id = uid();
+      try { await putVideo(id, f); } catch { toast(`${f.name} could not be saved. This browser may be out of space.`); break; }
+      (b.videos ||= []).unshift({ id, file: f.name, title: f.name.replace(/\.\w+$/, '').replace(/_/g, ' '), caption: Copy.caption({}, b) }); n++;
+    }
+    if (n) { save(); draw(); if (n === files.length) toast(n === 1 ? 'Video added' : `${n} videos added`); }
+  };
   $('#backup').onchange = async e => {
     try {
       const n = JSON.parse(await e.target.files[0].text()), hex = /^#[0-9a-f]{6}$/i, img = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i, id = /^[a-z0-9]+$/i, day = /^\d{4}-\d\d-\d\d$/;
-      const ok = n.v === 1 && n.brands.length && n.brands.every(b => id.test(b.id) && hex.test(b.c1) && hex.test(b.c2) && b.tasks && (!b.logo || img.test(b.logo)) && b.assets.every(a => id.test(a.id) && img.test(a.src)) && b.offers.every(o => id.test(o.id)))
+      const ok = n.v === 1 && n.brands.length && n.brands.every(b => id.test(b.id) && hex.test(b.c1) && hex.test(b.c2) && b.tasks && (!b.logo || img.test(b.logo)) && b.assets.every(a => id.test(a.id) && img.test(a.src)) && b.offers.every(o => id.test(o.id)) && (!b.videos || b.videos.every(v => id.test(v.id))))
         && n.posts.every(p => id.test(p.id) && day.test(p.date) && FORMATS[p.format] && (!p.c1 || hex.test(p.c1)) && (!p.c2 || hex.test(p.c2)));
       if (!ok) throw 0;
       if (!confirm(`Replace everything in this browser with the backup (${n.brands.length} brands, ${n.posts.length} posts)?`)) return;
